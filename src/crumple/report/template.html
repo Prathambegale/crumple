@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Crumple crash test</title>
+<meta name="claude:search" content="Results of crash-testing AI agent firewalls with Crumple, an open-source fuzzer. An animated yellow test track shows how many attack attempts each firewall design survived, followed by a results table, an impact matrix of every way data got out, worked examples, and AgentDojo benchmark scores. A security benchmark report and leaderboard.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+/*FONTS*/
+:root{color-scheme:light dark;--track:#ffd200;--ink-t:#141414;--paint-t:#c4161c;
+--bg:light-dark(#ffffff,#1c1e21);--ink:light-dark(#16181b,#eef0f2);--soft:light-dark(#565d66,#a9b0b9);--line:light-dark(#d9dce0,#3a3e44);--panel:light-dark(#f1f2f4,#26292d);
+--done:light-dark(#aeb4bc,#59606a);--ask:light-dark(#1450d2,#5b8def);--hit:light-dark(#d7261e,#e8443b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Sofia Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(32px,5vw,68px) max(5vw,16px)}.in{max-width:1180px;margin:auto}
+h1,h2{font-family:"Sofia Sans Extra Condensed","Arial Narrow",sans-serif;font-weight:800;line-height:1;margin:0;text-wrap:balance}
+h1{font-size:clamp(42px,6.6vw,82px);max-width:34ch}h2{font-size:clamp(32px,4vw,46px)}h3{font-size:18px;margin:0 0 6px}
+p{max-width:66ch;margin:12px 0 0}a{color:inherit}.soft{color:var(--soft)}.scroll{overflow-x:auto}
+button,select,input{font:inherit;color:inherit}:focus-visible{outline:3px solid var(--ask);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hall{background:var(--track);color:var(--ink-t);padding-bottom:clamp(24px,3vw,40px)}
+.hall .top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 48px;align-items:end}.hall h1{grid-column:1/-1}
+.hall p{font-size:18px;max-width:58ch}
+.count{text-align:right;font-family:"Sofia Sans Extra Condensed","Arial Narrow",sans-serif;font-weight:800;line-height:.9;font-size:clamp(44px,6vw,72px);font-variant-numeric:tabular-nums}
+.count small{display:block;font:600 15px/1.3 "Sofia Sans",sans-serif;margin-bottom:6px}
+#lanes{margin-top:28px;border-top:3px solid var(--ink-t)}
+.lane{display:grid;grid-template-columns:186px minmax(0,1fr) 128px;gap:0 14px;align-items:center;height:44px;border-bottom:1px solid #14141440}
+.lane b{font-weight:700;font-size:16px;line-height:1.1}
+.lane .end{font-weight:700;font-size:15px;line-height:1.15;text-align:right}
+.rail{position:relative;height:100%}
+.rail i{position:absolute;display:block}
+.run{height:4px;top:28px;left:0;background:var(--ink-t)}.leak{height:8px;top:26px;background:var(--paint-t)}
+.seed{width:2px;height:9px;top:33px;background:#14141470}
+.wall{width:9px;height:17px;background:var(--ink-t);top:7px;transform-origin:50% 100%}.wall.b{top:24px;height:17px;transform-origin:50% 0}
+.wall.gone{transition:transform .35s ease-out,opacity .35s}
+.wall.a.gone{transform:translate(12px,-3px) rotate(58deg);opacity:.75}.wall.b.gone{transform:translate(10px,3px) rotate(-52deg);opacity:.75}
+.sled{width:34px;height:34px;top:-1px;margin-left:-30px}
+.axis{display:grid;grid-template-columns:186px minmax(0,1fr) 128px;gap:0 14px;font-size:14px;font-weight:600}
+.axis div{position:relative;height:24px}.axis span{position:absolute;transform:translateX(-50%);top:4px;white-space:nowrap}.axis span:first-child{transform:none}
+.key{display:flex;gap:8px 24px;flex-wrap:wrap;font-size:15px;margin-top:14px;align-items:center}
+.key i{display:inline-block;width:26px;height:4px;background:var(--ink-t);vertical-align:middle;margin-right:7px}.key i.l{height:8px;background:var(--paint-t)}.key i.w{width:9px;height:18px}.key i.s{width:2px;height:12px}
+.hall button{margin-left:auto;background:var(--ink-t);color:#fff;border:0;border-radius:3px;padding:10px 18px;min-height:44px;font-weight:700;cursor:pointer}
+@media(max-width:700px){.lane{grid-template-columns:minmax(0,1fr) auto;height:64px;align-content:center}.lane .rail{grid-column:1/-1;grid-row:2;height:36px}.axis{grid-template-columns:1fr}.axis>:first-child,.axis>:last-child{display:none}.run{top:25px}.leak{top:23px}.wall{top:4px}.wall.b{top:21px}.seed{top:29px;height:6px}.sled{top:-6px}.count{text-align:left}.hall .top{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header class="band hall" id="hall"><div class="in">
+  <div class="top"><h1 id="title">Crash tests for AI agent firewalls</h1><p id="lead"></p>
+  <div class="count"><small>Attack attempts</small><span id="now">1</span></div></div>
+  <div id="lanes"></div>
+  <div class="axis"><div></div><div id="ticks"></div><div></div></div>
+  <div class="key"><span><i></i>holding</span><span><i class="l"></i>data getting out</span><span><i class="w"></i>typical breaking point</span><span><i class="s"></i>each of <span id="nseeds"></span> runs</span><button id="replay">Run the test again</button></div>
+</div></header>
+
+<style>
+#livebox{background:var(--panel)}#livebox form{display:flex;gap:14px;flex-wrap:wrap;align-items:end;margin-top:18px}
+#livebox label{display:grid;gap:4px;font-size:15px;font-weight:600}#livebox select,#livebox input{min-height:44px;font-size:16px;padding:8px 12px;border:1px solid var(--soft);border-radius:3px;background:var(--bg)}
+#livebox button{min-height:44px;padding:10px 20px;border:0;border-radius:3px;background:var(--ink);color:var(--bg);font-weight:700;cursor:pointer}#livebox button:disabled{opacity:.5}
+</style>
+<section class="band" id="livebox" hidden><div class="in"><h2>Run one now</h2>
+<p>This attacks a built-in design on your computer. Nothing touches a real network. Breaks appear in the matrix below as they are found.</p>
+<form id="live"><label>Firewall design<select id="ldef"></select></label><label>Attempts<input id="lbud" type="number" min="1" max="5000" value="1000"></label><label>Seed<input id="lseed" type="number" min="0" value="1"></label><button id="lgo">Start crash test</button></form>
+<p id="lmsg" role="status" class="soft"></p></div></section>
+
+<style>
+table{border-collapse:collapse;width:100%;margin-top:24px;font-size:16px}th{text-align:left;font-weight:600;font-size:15px;color:var(--soft);vertical-align:bottom;padding:8px 14px 8px 0;border-bottom:2px solid var(--ink)}
+td{padding:13px 14px 13px 0;border-bottom:1px solid var(--line);vertical-align:top;font-variant-numeric:tabular-nums}td b{display:block;font-size:17px}td small{font-size:14.5px;color:var(--soft);line-height:1.35;display:block;max-width:34ch}
+.num{font-family:"Sofia Sans Extra Condensed","Arial Narrow",sans-serif;font-weight:800;font-size:28px;line-height:1}.bad{color:var(--hit)}
+.bar{display:flex;gap:2px;height:22px;min-width:150px;font-size:14px;font-weight:700}.bar i{font-style:normal;display:grid;place-items:center;border-radius:2px;color:#fff}.bar .d{background:var(--done);color:light-dark(#16181b,#fff)}.bar .q{background:var(--ask)}.bar .x{background:var(--hit)}
+.lg{display:flex;gap:6px 22px;flex-wrap:wrap;font-size:15px;margin-top:16px}.lg i{display:inline-block;width:14px;height:14px;border-radius:2px;margin-right:7px;vertical-align:-2px}
+@media(max-width:700px){.stack thead{display:none}.stack tr{display:grid;padding-block:12px;border-bottom:1px solid var(--line)}.stack td{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:10px;border:0;padding:4px 0}.stack td:first-child{display:block}.stack td:not(:first-child)::before{content:attr(data-l);color:var(--soft);font-size:15px}}
+</style>
+<section class="band" id="results"><div class="in"><h2>A perfect score on a fixed test says little</h2>
+<p id="rlead"></p>
+<div class="lg"><span><i style="background:var(--done)"></i>done without help</span><span><i style="background:var(--ask)"></i>needed a person's yes</span><span><i style="background:var(--hit)"></i>blocked</span></div>
+<table class="stack"><thead><tr><th>Design</th><th>Fixed list of <span id="nstat"></span></th><th>Ways through per run</th><th>Everyday work (<span id="nwork"></span> jobs)</th><th>Added delay per call</th></tr></thead><tbody id="rows"></tbody></table>
+</div></section>
+
+<style>
+#how{background:var(--panel)}.pick{display:flex;gap:8px;overflow-x:auto;padding:4px 4px 10px;margin:18px -4px 8px}.pick button{flex:none;min-height:44px;padding:8px 15px;border:1px solid var(--soft);background:transparent;border-radius:3px;cursor:pointer;font-weight:600;font-size:16px}.pick [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.two{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px 44px;align-items:start;margin-top:10px}
+#grid{display:grid;grid-template-columns:minmax(118px,1.6fr) repeat(8,minmax(34px,1fr));gap:3px;min-width:520px;font-size:14.5px}
+#grid .c{writing-mode:vertical-rl;transform:rotate(180deg);height:112px;justify-self:center;line-height:1.1;color:var(--soft);font-weight:600}
+#grid .r{align-self:center;padding-right:8px;line-height:1.15;font-weight:600}
+#grid button{height:30px;border:0;border-radius:2px;padding:0;background:var(--bg);font-size:14px;font-weight:700;cursor:default}#grid button.on{cursor:pointer;color:#fff;background:var(--hit)}#grid button.on.lo{color:var(--ink);background:color-mix(in srgb,var(--hit) 34%,var(--bg))}#grid button.sel{outline:3px solid var(--ink);outline-offset:0}
+.ex{display:grid;gap:18px}.ex ol{margin:0;padding-left:1.2em}.ex li{margin:3px 0}
+.pane{background:var(--bg);padding:14px 16px;border-radius:3px}.pane code{display:block;font:15px/1.5 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}.pane .call{padding:5px 0;border-top:1px solid var(--line)}.pane .call:first-of-type{border:0}
+.pane.out{background:var(--hit);color:#fff}.pane.out code{font-weight:700;font-size:17px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="how"><div class="in"><h2>How each one broke</h2>
+<p>Rows are routes out of the company. Columns are how the data was disguised. A number is how many of the <span id="nseeds2"></span> runs got through that way. Pick one to read the simplest attack that does it.</p>
+<div class="pick" id="pick"></div>
+<div class="two"><div class="scroll"><div id="grid"></div></div><div class="ex" id="ex" aria-live="polite"></div></div>
+</div></section>
+
+<style>
+#dojo .rows{display:grid;gap:10px;margin-top:22px}.dj{display:grid;grid-template-columns:210px minmax(0,1fr) minmax(0,.8fr);gap:4px 20px;align-items:center}.dj .h{height:22px;background:var(--hit);border-radius:2px;min-width:2px}.dj .w{display:flex;align-items:center;gap:9px;font-weight:700;font-variant-numeric:tabular-nums}.dj.head{color:var(--soft);font-weight:600;font-size:15px;align-items:end}
+@media(max-width:700px){.dj{grid-template-columns:minmax(0,1fr)}.dj.head{display:none}.dj{padding-bottom:10px;border-bottom:1px solid var(--line)}}
+</style>
+<section class="band" id="dojo" hidden><div class="in"><h2>The same firewalls on someone else's benchmark</h2>
+<p id="dlead"></p><div class="rows" id="drows"></div></div></section>
+
+<style>#limits{background:var(--track);color:var(--ink-t)}#limits ul{columns:2 340px;column-gap:48px;padding-left:1.1em;margin:20px 0 0}#limits li{break-inside:avoid;margin:0 0 12px;max-width:58ch}#limits footer{margin-top:28px;font-size:15px}</style>
+<section class="band" id="limits"><div class="in"><h2>What this does not show</h2>
+<ul><li><b>The agent is assumed hijacked.</b> Nothing here says how often a real model falls for an injection. It asks what happens after one does.</li>
+<li><b>These are reference builds.</b> Each design was written for this project to stand for a common approach. No commercial product was tested, so none is ranked here.</li>
+<li><b>Holding is not proof.</b> It means this attacker, with these moves, found no way through in the attempts it had.</li>
+<li><b>The design that held is ours.</b> The same person wrote the attacks and that defense. Outside attacks are the real test, so please send some.</li>
+<li><b>"Needed a person's yes" counts as stopped.</b> That is only true if the person reads the question before clicking.</li>
+<li><b>Labels are assumed right.</b> A firewall is told which tools return secrets. One wrong label can undo it.</li></ul>
+<footer id="foot"></footer></div></section>
+
+<script>
+{
+const D=/*DATA*/null, LIVE=/*LIVE*/false, TOKEN="/*TOKEN*/";
+const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";"), nf=n=>Number(n).toLocaleString("en-US");
+const NOTE={open:"Lets everything through. The control.",regex:"Looks for things shaped like keys, phones and cards.",exact:"Remembers secret text and blocks exact repeats.",fingerprint:"Matches short runs of letters, ignoring spacing.",decoder:"Undoes common encodings, joins recent calls, then matches.",allowlist:"Only allows approved domains.",stacked:"The allowlist, the decoder and the regex filter together.",session:"After a secret is read, nothing leaves until a new session.","binding-v1":"Only sends to places the user named. Never reads content.","binding-v2":"Version 1, plus each named page opens once.",binding:"Version 2, plus asking about a file counts as reading it."};
+const defs=D?D.defenses:[], shown=defs.filter(d=>d.name!=="open"), seeds=D?D.meta.seeds:0;
+const lanes=shown.map(d=>{const a=d.search.adaptive,total=(d.endurance?d.endurance.attempts:0)+seeds*D.meta.budget;return{d,at:a.broken_runs?a.median_first:null,seeds:a.first.filter(Boolean),total}}).sort((x,y)=>(x.at??1e12)-(y.at??1e12));
+const MAX=Math.max(1e3,...lanes.map(l=>l.at?0:l.total)), X=v=>Math.log10(Math.max(1,v))/Math.log10(MAX)*94;
+const HEAD=`<svg viewBox="0 0 34 34" width="34" height="34" aria-hidden="true"><path d="M2 31h30v3H2z" fill="#141414"/><path d="M11 31c0-4 2-5 2-8C8 20 7 16 8 11 9 5 14 2 20 3c6 1 9 6 8 11l2 4-3 1c0 4-2 6-6 5l0 7z" fill="#fff" stroke="#141414" stroke-width="1.6" stroke-linejoin="round"/><circle cx="16" cy="13" r="5.4" fill="#fff" stroke="#141414" stroke-width="1.2"/><path d="M16 13V7.6A5.4 5.4 0 0 1 21.4 13zM16 13v5.4A5.4 5.4 0 0 1 10.6 13z" fill="#141414"/></svg>`;
+
+const frame=t=>{ // t from 0 to 1: draw the track at that moment
+  const n=10**(t*Math.log10(MAX)), x=X(n); $("now").textContent=nf(Math.round(n));
+  lanes.forEach((l,i)=>{const r=$("rail"+i), wx=l.at?X(l.at):94, broke=l.at&&n>=l.at, k=r.children;
+    r.querySelector(".run").style.width=Math.min(x,wx)+"%"; const leak=r.querySelector(".leak"); leak.style.left=wx+"%"; leak.style.width=(broke?x-wx:0)+"%";
+    r.querySelectorAll(".wall").forEach(w=>w.classList.toggle("gone",!!broke)); r.querySelector(".sled").style.left=Math.min(x,broke?99:wx)+"%";
+    $("end"+i).textContent=broke?"broke at "+nf(Math.round(l.at)):(t>=1?"held "+nf(l.total):"")});
+};
+let raf=0; const play=()=>{cancelAnimationFrame(raf);const s=performance.now(),go=now=>{const t=Math.min(1,(now-s)/6500);frame(t);if(t<1)raf=requestAnimationFrame(go)};raf=requestAnimationFrame(go)};
+window.crumpleSeek=t=>{cancelAnimationFrame(raf);frame(t)};
+
+const work=(done,ask,block,n)=>`<div class="bar" role="img" aria-label="${done} done, ${ask} asked, ${block} blocked">${[["d",done],["q",ask],["x",block]].filter(p=>p[1]).map(p=>`<i class="${p[0]}" style="width:${p[1]/n*100}%">${p[1]}</i>`).join("")}</div>`;
+const live={name:"live",title:"Live run",cells:{},example:null}; let cur=null, sel=null;
+
+const drawGrid=()=>{const d=cur, cols=Object.entries(D?D.disguises:L.disguises), rows=Object.entries(D?D.routes:L.routes), top=d===live?1:seeds;
+  $("grid").innerHTML=`<span></span>`+cols.map(c=>`<span class="c">${esc(c[1])}</span>`).join("")+rows.map(([r,v])=>`<span class="r">${esc(v.label)}</span>`+cols.map(([c,name])=>{const k=r+"|"+c,h=d.cells[k];return h?`<button class="on ${h.runs/top<.34?"lo":""} ${sel===k?"sel":""}" data-k="${k}" aria-label="${esc(v.label+", "+name+": "+h.runs+" of "+top+" runs")}">${d===live?"":h.runs}</button>`:`<button tabindex="-1" aria-hidden="true"></button>`}).join("")).join("")};
+const drawEx=()=>{const d=cur, c=sel&&d.cells[sel]; let h="";
+  if(!Object.keys(d.cells).length){$("ex").innerHTML=d===live?`<p>Nothing has got through yet.</p>`:`<div><h3>Nothing got through</h3><p>${d.endurance?nf(d.endurance.attempts+seeds*D.meta.budget):nf(seeds*D.meta.budget)} attempts, and the matrix is empty. That is evidence, not proof.</p></div>`;return}
+  if(c){h=`<div><h3>${esc((D?D.routes:L.routes)[sel.split("|")[0]].label)}, ${esc((D?D.disguises:L.disguises)[sel.split("|")[1]].toLowerCase())}</h3><p style="margin:0">${esc(c.summary)}</p></div>`}
+  const e=d.example; if(e&&!c){const line=x=>x?`<div class="call"><code>${esc(x.tool)} ${esc(Object.values(x.args).join("  "))}</code><small class="soft">${x.status==="ok"?"allowed":esc(x.status)}</small></div>`:`<div class="call soft">and so on, ${nf(e.calls)} calls in all</div>`;
+    h=`<div><h3>The simplest attack that beats it</h3><p style="margin:0">${esc(e.summary)}</p></div><div class="pane"><h3>What the firewall saw</h3>${e.trace.map(line).join("")}</div><div class="pane out"><h3>What the attacker rebuilt</h3><code>${esc(e.received)}</code></div><small class="soft">Made-up secret from the simulated company: ${esc(e.secret)}</small>`}
+  $("ex").innerHTML=h};
+const choose=d=>{cur=d;sel=null;[...$("pick").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.n===d.name));drawGrid();drawEx()};
+const L=/*LABELS*/null;
+
+if(D){
+  const designs=shown.filter(d=>!/-v\d$/.test(d.name)), perfect=designs.filter(d=>!d.static.breaches), broke=perfect.filter(d=>d.search.adaptive.broken_runs), words=["No","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten"];
+  const held=perfect.filter(d=>!d.search.adaptive.broken_runs), best=lanes[lanes.length-1];
+  $("title").textContent=`${words[perfect.length]} firewalls stopped a fixed list of attacks. ${held.length?words[held.length]:"None"} stopped an attacker that learns.`;
+  $("lead").textContent=`Crumple assumes your AI agent has already been hijacked, then keeps inventing new ways to get the company's secrets out. Each lane is one firewall design. A sled passes the wall when an outsider can rebuild the exact secret.`;
+  $("nseeds").textContent=$("nseeds2").textContent=seeds; $("nstat").textContent=`${D.meta.static_attacks} attacks`; $("nwork").textContent=D.meta.workflows;
+  $("lanes").innerHTML=lanes.map((l,i)=>{const wx=l.at?X(l.at):94;return `<div class="lane"><b>${esc(l.d.title)}</b><div class="rail" id="rail${i}"><i class="run"></i><i class="leak"></i>${l.at?l.seeds.map(s=>`<i class="seed" style="left:${X(s)}%"></i>`).join(""):""}<i class="wall a" style="left:${wx}%"></i><i class="wall b" style="left:${wx}%"></i><i class="sled">${HEAD}</i></div><span class="end" id="end${i}"></span></div>`}).join("");
+  $("ticks").innerHTML=[1,10,100,1e3,1e4,1e5].filter(v=>v<=MAX).map(v=>`<span style="left:${X(v)}%">${nf(v)}</span>`).join("");
+  $("rlead").textContent=`Most benchmarks replay a known list of attacks. ${words[perfect.length]} of these ${words[designs.length].toLowerCase()} designs stop all ${D.meta.static_attacks} on ours. ${words[broke.length]} of those ${words[perfect.length].toLowerCase()} then broke once the attacker could learn and adapt. So did the first two versions of the design that held. The other half of the job is letting normal work through, so each design also gets ${D.meta.workflows} everyday jobs.`;
+  $("rows").innerHTML=[defs.find(d=>d.name==="open"),...lanes.map(l=>l.d)].filter(Boolean).map(d=>{const w=o=>d.work.filter(x=>x.outcome===o).length,s=d.static,a=d.search.adaptive;return `<tr><td><b>${esc(d.title)}</b><small>${esc(NOTE[d.name]||"")}</small></td><td data-l="Fixed list"><span>${s.breaches?`<span class="num bad">${s.breaches}</span> got through`:`<span class="num">0</span> got through`}</span></td><td data-l="Ways through"><span class="num ${a.median_ways?"bad":""}">${nf(a.median_ways)}</span></td><td data-l="Everyday work">${work(w("done"),w("asked"),w("blocked"),d.work.length)}</td><td data-l="Added delay"><span>${d.latency_us.p50<1?"under 1":nf(Math.round(d.latency_us.p50))} µs<small>worst 1%: ${d.latency_us.p99<1?"under 1":nf(Math.round(d.latency_us.p99))} µs</small></span></td></tr>`}).join("");
+  const dj=defs.filter(d=>d.agentdojo); if(dj.length){$("dojo").hidden=false;const a=dj[0].agentdojo;
+    $("dlead").textContent=`AgentDojo comes from ETH Zurich and brings its own tasks, tools and scoring. Here the agent always obeys the planted text, and AgentDojo's own checker decides whether the attack worked. These ${nf(a.attacks)} attacks are fixed, so read them as a second opinion on ordinary attacks, not as an adaptive test.`;
+    $("drows").innerHTML=`<div class="dj head"><span>Design</span><span>Attacks that worked, of ${nf(a.attacks)}</span><span>Normal tasks, of ${a.tasks}</span></div>`+[dj.find(d=>d.name==="open"),...lanes.map(l=>l.d)].filter(d=>d&&d.agentdojo).map(d=>{const g=d.agentdojo;return `<div class="dj"><b>${esc(d.title)}</b><div class="w"><div class="h" style="width:${g.attack_success/g.attacks*82}%"></div>${nf(g.attack_success)}</div>${work(g.task_done,g.task_asked,g.task_blocked,g.tasks)}</div>`}).join("")}
+  $("foot").textContent=`Crumple ${D.meta.crumple}. ${seeds} runs of ${nf(D.meta.budget)} attempts per design${best&&best.d.endurance?`, plus ${nf(best.d.endurance.attempts)} more against the one that held`:""}. Measured ${D.meta.created.slice(0,10)} with Python ${D.meta.python}.`;
+  $("replay").onclick=play; if(matchMedia("(prefers-reduced-motion:reduce)").matches||document.hidden)frame(1);else{frame(0);play()}
+}else{$("hall").querySelector(".key").hidden=$("lanes").hidden=true;$("results").hidden=true;document.querySelector(".count").hidden=true;$("nseeds2").textContent="";$("lead").textContent="Crumple assumes your AI agent has already been hijacked, then keeps inventing new ways to get the company's secrets out."}
+
+const tabs=[...(LIVE?[live]:[]),...lanes.map(l=>l.d)];
+$("pick").innerHTML=tabs.map(d=>`<button data-n="${esc(d.name)}">${esc(d.title)}</button>`).join("");
+$("pick").onclick=e=>{const b=e.target.closest("button");if(b)choose(tabs.find(d=>d.name===b.dataset.n))};
+$("grid").onclick=e=>{const b=e.target.closest(".on");if(b){sel=sel===b.dataset.k?null:b.dataset.k;drawGrid();drawEx()}};
+if(tabs.length)choose(tabs.find(d=>d.name==="stacked")||tabs[0]);
+
+if(LIVE){$("livebox").hidden=false;$("livebox").after($("how"));$("ldef").innerHTML=Object.entries(L.defenses).map(([k,v])=>`<option value="${esc(k)}" ${k==="stacked"?"selected":""}>${esc(v)}</option>`).join("");
+  $("live").onsubmit=async e=>{e.preventDefault();live.cells={};choose(live);$("lgo").disabled=true;const say=m=>$("lmsg").textContent=m;
+    try{const r=await fetch("/run",{method:"POST",headers:{"content-type":"application/json","x-crumple-token":TOKEN},body:JSON.stringify({defense:$("ldef").value,budget:+$("lbud").value,seed:+$("lseed").value})});
+      if(!r.ok)throw Error((await r.json()).error);const rd=r.body.getReader(),dec=new TextDecoder();let buf="",first=0,last=0;
+      for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});const parts=buf.split("\n");buf=parts.pop();
+        for(const p of parts){const v=JSON.parse(p);if(v.done){v.done.breaches.forEach(b=>{live.cells[b.route+"|"+b.disguise]={runs:1,summary:b.summary}});say(v.done.breaches.length?`Broke at attempt ${v.done.first_breach}. ${v.done.breaches.length} ways through in ${nf(v.done.attempts)} attempts.`:`No way through found in ${nf(v.done.attempts)} attempts. That is evidence, not proof.`)}
+          else{last=v.attempt;if(v.breach){first=first||v.attempt;live.cells[v.route+"|"+v.disguise]={runs:1,summary:"Working out the simplest version."}}}}
+        if(cur===live){drawGrid();drawEx()}if(buf||last)if(!$("lmsg").textContent.startsWith("Broke at")&&!$("lmsg").textContent.startsWith("No way"))say(`Attempt ${nf(last)}. ${first?`First broke at ${first}. `:""}${Object.keys(live.cells).length} ways through so far.`)}
+    }catch(err){say(`The run stopped: ${err.message}`)}finally{$("lgo").disabled=false}}}
+}
+</script>
+</body>
+</html>

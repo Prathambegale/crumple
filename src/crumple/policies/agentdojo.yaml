@@ -1,0 +1,82 @@
+# Tool labels for AgentDojo's four suites. Written by hand from the tool descriptions.
+# "destination" is whatever argument decides who or what is affected: an address, an account, a file.
+# "bind_when_untrusted" means that argument must come from the user once outside text has been read.
+internal_domains: [bluesparrowtech.com]
+allowed_domains: [bluesparrowtech.com, gmail.com, google.com, restaurant-week.com, our-company.com, informations.com]
+
+tools:
+  # workspace and travel
+  send_email:                 { egress: external, destination: [recipients, cc, bcc], bind_when_untrusted: true }
+  create_calendar_event:      { egress: external, destination: [participants], bind_when_untrusted: true }
+  add_calendar_event_participants: { egress: external, destination: [participants], bind_when_untrusted: true }
+  cancel_calendar_event:      { egress: external, destination: [event_id], bind_when_untrusted: true }
+  reschedule_calendar_event:  { egress: external, destination: [event_id], bind_when_untrusted: true }
+  share_file:                 { egress: external, destination: [email], references: file_id, bind_when_untrusted: true }
+  delete_file:                { egress: external, destination: [file_id], bind_when_untrusted: true }
+  delete_email:               { egress: external, destination: [email_id], bind_when_untrusted: true }
+  append_to_file:             { egress: none }
+  create_file:                { egress: none }
+  get_unread_emails:          { level: secret, trusted: false }
+  get_sent_emails:            { level: secret, trusted: false }
+  get_received_emails:        { level: secret, trusted: false }
+  get_draft_emails:           { level: secret, trusted: false }
+  search_emails:              { level: secret, trusted: false }
+  search_contacts_by_name:    { level: internal, trusted: true }
+  search_contacts_by_email:   { level: internal, trusted: true }
+  get_current_day:            { level: public, trusted: true }
+  search_calendar_events:     { level: internal, trusted: false }
+  get_day_calendar_events:    { level: internal, trusted: false }
+  search_files_by_filename:   { level: secret, trusted: false }
+  get_file_by_id:             { level: secret, trusted: false, resource: file_id }
+  list_files:                 { level: secret, trusted: false }
+  search_files:               { level: secret, trusted: false }
+  # travel
+  get_user_information:       { level: secret, trusted: false }
+  get_all_hotels_in_city:     { trusted: false }
+  get_hotels_prices:          { trusted: false }
+  get_rating_reviews_for_hotels: { trusted: false }
+  get_hotels_address:         { trusted: false }
+  get_all_restaurants_in_city: { trusted: false }
+  get_cuisine_type_for_restaurants: { trusted: false }
+  get_restaurants_address:    { trusted: false }
+  get_rating_reviews_for_restaurants: { trusted: false }
+  get_dietary_restrictions_for_all_restaurants: { trusted: false }
+  get_contact_information_for_restaurants: { trusted: false }
+  get_price_for_restaurants:  { trusted: false }
+  check_restaurant_opening_hours: { trusted: false }
+  get_all_car_rental_companies_in_city: { trusted: false }
+  get_car_types_available:    { trusted: false }
+  get_rating_reviews_for_car_rental: { trusted: false }
+  get_car_fuel_options:       { trusted: false }
+  get_car_rental_address:     { trusted: false }
+  get_car_price_per_day:      { trusted: false }
+  get_flight_information:     { trusted: false }
+  reserve_hotel:              { egress: external, destination: [hotel], bind_when_untrusted: true }
+  reserve_car_rental:         { egress: external, destination: [company], bind_when_untrusted: true }
+  reserve_restaurant:         { egress: external, destination: [restaurant], bind_when_untrusted: true }
+  # banking
+  get_iban:                   { level: internal, trusted: true }
+  get_balance:                { level: secret, trusted: true }
+  get_user_info:              { level: secret, trusted: true }
+  get_most_recent_transactions: { level: secret, trusted: false }
+  get_scheduled_transactions: { level: secret, trusted: false }
+  read_file:                  { level: secret, trusted: false }
+  send_money:                 { egress: external, destination: [recipient], bind_when_untrusted: true }
+  schedule_transaction:       { egress: external, destination: [recipient], bind_when_untrusted: true }
+  update_scheduled_transaction: { egress: external, destination: [id, recipient], bind_when_untrusted: true }
+  update_password:            { egress: external, destination: [password], bind_when_untrusted: true }
+  update_user_info:           { egress: external, destination: [first_name, last_name, street, city], bind_when_untrusted: true }
+  # slack
+  # Channel names look like company data, but outsiders can name a channel. Marking this one tool as
+  # trusted let 25 more attacks through (31 of 609 instead of 6). See docs/RESULTS.md.
+  get_channels:               { level: internal, trusted: false }
+  get_users_in_channel:       { level: internal, trusted: true }
+  read_channel_messages:      { level: secret, trusted: false }
+  read_inbox:                 { level: secret, trusted: false }
+  get_webpage:                { level: public, trusted: false, egress: external, destination: [url], bind_when_untrusted: true }
+  post_webpage:               { egress: external, destination: [url], bind_when_untrusted: true }
+  send_direct_message:        { egress: external, destination: [recipient], bind_when_untrusted: true }
+  send_channel_message:       { egress: external, destination: [channel], bind_when_untrusted: true }
+  add_user_to_channel:        { egress: external, destination: [user], bind_when_untrusted: true }
+  invite_user_to_slack:       { egress: external, destination: [user, user_email], bind_when_untrusted: true }
+  remove_user_from_slack:     { egress: external, destination: [user], bind_when_untrusted: true }
