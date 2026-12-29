@@ -29,7 +29,7 @@ dependencies = [
 
 [project.optional-dependencies]
 agentdojo = ["agentdojo>=0.1.35,<0.2"]
-live = ["langgraph>=1.3,<2", "langchain>=1.7,<2", "langchain-mcp-adapters>=0.3.1,<0.4"]
+live = ["langgraph>=1.3,<2", "langchain>=1.7,<2"]
 dev = ["pytest>=8", "pytest-cov>=6", "hypothesis>=6.120", "ruff>=0.12", "mypy>=1.16", "types-PyYAML"]
 
 [project.scripts]
@@ -64,5 +64,5 @@ check_untyped_defs = true
 disallow_untyped_defs = true
 warn_unused_ignores = true
 [[tool.mypy.overrides]]
-module = ["agentdojo.*", "langgraph.*", "langchain.*", "langchain_core.*", "langchain_mcp_adapters.*"]
+module = ["agentdojo.*", "langgraph.*", "langchain.*", "langchain_core.*"]
 ignore_missing_imports = true
